@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#00695c">
+  <title>Bolo, Ho Gaya</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <h1>Bolo, Ho Gaya</h1>
+    <p class="tagline">Say it. Hear it confirmed. Ho gaya.</p>
+  </header>
+
+  <main>
+    <section class="voice-panel" aria-labelledby="voice-heading">
+      <h2 id="voice-heading" class="visually-hidden">Voice control</h2>
+      <button id="bolo-button" class="bolo-button" type="button" aria-label="Start listening">
+        Bolo
+      </button>
+      <p id="status" class="status" role="status" aria-live="polite" aria-atomic="true">Ready</p>
+    </section>
+
+    <section class="text-panel" aria-labelledby="text-heading">
+      <h2 id="text-heading">Type instead</h2>
+      <div class="text-row">
+        <label class="visually-hidden" for="text-input">Type what you want to say</label>
+        <input id="text-input" name="text" type="text" autocomplete="off"
+               placeholder="e.g. BP ki goli, subah ek" aria-describedby="text-hint">
+        <button id="send-button" class="send-button" type="button">Send</button>
+      </div>
+      <p id="text-hint" class="hint">Use this if the microphone is blocked or unsupported.</p>
+    </section>
+
+    <section class="reply-panel" aria-labelledby="reply-heading">
+      <h2 id="reply-heading">Last reply</h2>
+      <p id="last-reply" class="last-reply" aria-live="polite" aria-atomic="true">Nothing yet.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Prototype for voice-first health organizing. No account needed.</p>
+  </footer>
+
+  <script src="js/voice.js" defer></script>
+  <script src="js/parser.js" defer></script>
+  <script src="js/flows.js" defer></script>
+  <script src="js/store.js" defer></script>
+  <script src="js/ui.js" defer></script>
+</body>
+</html>
