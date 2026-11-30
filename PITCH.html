@@ -1,0 +1,918 @@
+<h1 id="bolo-ho-gaya">Bolo, Ho Gaya</h1>
+<p><strong>Say it. Hear it confirmed. Ho gaya.</strong></p>
+<p>A voice-first health organizer for blind, low-vision and
+motor-impaired adults. Book a clinic visit, record a medicine schedule,
+hear it read back – all in Hinglish, with no account, no app store, no
+typing.</p>
+<p>Repo: <code>github.com/chromerai/Bolo-HoGaya</code> –
+<code>docker compose up</code>, port 3000, no keys.</p>
+<hr />
+<h2 id="one-paragraph-if-they-only-read-one">One paragraph, if they only
+read one</h2>
+<p>India has roughly <strong>50 million people with significant vision
+loss</strong> and <strong>5 million with locomotor disability</strong>,
+and most of them manage two or more daily medicines inside a household
+smartphone they cannot comfortably read. The apps that exist are menus
+of text with small buttons. They were not built for someone who cannot
+see the screen, cannot hold the phone steadily, or reads Hindi but not
+English. We built the opposite: one large <strong>Bolo</strong> button,
+a spoken question, a spoken readback, and a spoken “Sahi hai?” before
+anything is saved. Everything the voice does, a text box does too, so
+the app never dies with the microphone. In the prototype this runs as
+<strong>2,674 lines of our own plain HTML, CSS and JavaScript served by
+nginx</strong> – no build step, no API key, no cloud parser. The hard
+part is not the model. The hard part is earning the trust of a
+68-year-old who has been told “beta, phone mein daal do” and got it
+wrong before.</p>
+<hr />
+<h2 id="problem-and-solution">1. Problem and solution</h2>
+<h3 id="who-has-the-problem">1.1 Who has the problem</h3>
+<p>Three people, all of whom we have watched struggle with the same
+three tasks.</p>
+<p><strong>a) The blind or low-vision adult who manages their own
+health.</strong> They can use a phone – screen readers exist – but a
+health app is a maze of unlabelled buttons, date pickers and cards. A
+date picker is unusable without sight. So they do what everyone does:
+they ask a family member. That means their medicine schedule and their
+appointment are <strong>not theirs</strong> – they are borrowed from
+whoever is free that day.</p>
+<p><strong>b) The adult with a motor impairment.</strong> Cerebral
+palsy, Parkinson’s, a stroke, arthritis, one hand. Typing is slow; small
+targets are a lottery; swipe gestures fail. Voice is the only input
+channel that costs them nothing. But every assistant they have tried
+asks them to <em>confirm by tapping</em> – and the tap is the part they
+cannot do.</p>
+<p><strong>c) The older adult with no vision or motor diagnosis at
+all.</strong> This is the biggest group, and the most overlooked.
+Presbyopia, cataract, unsteady hands, and a phone set to the smallest
+font because nobody changed it. They read Hindi comfortably and English
+badly. They forget whether the BP tablet was taken. They miss the clinic
+because the appointment was written on a slip of paper that went through
+the wash.</p>
+<p>The common thread is <strong>not</strong> “needs accessibility
+features”. It is: <em>the last step of every health task is a small,
+precise, visual action, and that is exactly the step they cannot
+do</em>.</p>
+<h3 id="what-they-do-today">1.2 What they do today</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Today</th>
+<th>What breaks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Family member keeps the medicine list</td>
+<td>Not available at 7 am; the list is in someone else’s memory</td>
+</tr>
+<tr>
+<td>Paper slip for the clinic appointment</td>
+<td>Lost, unreadable, no reminder</td>
+</tr>
+<tr>
+<td>WhatsApp text to the clinic</td>
+<td>Requires typing a full sentence; no confirmation it was
+understood</td>
+</tr>
+<tr>
+<td>Google Assistant / Siri</td>
+<td>One-shot: no state, no undo, no “what did I save?”</td>
+</tr>
+<tr>
+<td>Medicine reminder apps</td>
+<td>Need a full schedule typed in first; English-first UI</td>
+</tr>
+<tr>
+<td>Asking the chemist</td>
+<td>Works, but the chemist is not there at 9 pm</td>
+</tr>
+</tbody>
+</table>
+<p>Note the pattern: the existing tools each solve <em>one</em> step and
+require the user to own the rest. Our users fall out at the handoff
+between steps.</p>
+<h3 id="what-we-built">1.3 What we built</h3>
+<p>One screen. One big button. One conversation.</p>
+<pre><code>Namaste! Boliye kya karna hai.
+
+  [        Bolo        ]      &lt;- 176–272px target, keyboard + screen-reader friendly
+  Sun raha hoon...            &lt;- live status, aria-live, also spoken
+
+  [ type here ................ ] [ Send ]   &lt;- always visible, never hidden
+  Use this if the microphone is blocked or unsupported.</code></pre>
+<p>That last line is a design rule, not a fallback message. Every voice
+action has a typed equivalent and a button equivalent, because on the
+judges’ laptop, and on a real user’s phone, the microphone is the least
+reliable component in the system.</p>
+<p><strong>The four flows that are real today:</strong></p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Say this</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>“BP ki goli, subah ek, raat ko ek, tees goli”</td>
+<td>Parses name, two doses, stock</td>
+</tr>
+</tbody>
+</table>
+<p>ightarrow reads the whole thing back ightarrow “Sahi hai?” ightarrow
+saves on “haan” | | “Dr. Sharma ko dikhaye kaafi time ho gaya,
+appointment book karo” | Drafts a WhatsApp message, asks before sending,
+“clinic” replies 5 s later with day/time/token, asks before saving to
+the calendar | | “Agla appointment kab hai?” | Speaks the next
+appointment from the list, including the token number | | “Aaj ki dawai”
+| Speaks today’s doses for every medicine, and warns when stock is under
+10 |</p>
+<p>Plus: <code>undo</code> (reverses the last 10 actions, with a spoken
+description), <code>dohrao</code> (repeat), <code>ruko</code> (stop),
+<code>madad</code> (help), and yes/no.</p>
+<p><strong>What is real and what is mocked.</strong></p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Part</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Speech input (hi-IN / en-IN), speech output, earcons</td>
+<td><strong>Real</strong>, browser Web Speech API</td>
+</tr>
+<tr>
+<td>Hinglish + English + Devanagari phrase parsing, 6 intents</td>
+<td><strong>Real</strong>, our rule engine, no network</td>
+</tr>
+<tr>
+<td>Slot filling, readback, confirmation, correction, undo</td>
+<td><strong>Real</strong></td>
+</tr>
+<tr>
+<td>Number words</td>
+<td></td>
+</tr>
+<tr>
+<td>ightarrow speech (<code>tees goli</code>, <code>ek sau bees</code>),
+language switching</td>
+<td><strong>Real</strong></td>
+</tr>
+<tr>
+<td>Clinic reply</td>
+<td><strong>Mock</strong> – a 5 s timer returns “Mangalvaar shaam 5
+baje, token 12”</td>
+</tr>
+<tr>
+<td>WhatsApp</td>
+<td><strong>Semi-real</strong> – opens a pre-filled <code>wa.me</code>
+link, the human presses send</td>
+</tr>
+<tr>
+<td>Storage</td>
+<td><strong>Real but local</strong> – <code>localStorage</code>, no
+sync, no account</td>
+</tr>
+<tr>
+<td>LLM fallback</td>
+<td><strong>Not built</strong> – the parser returns
+<code>ai: "key not set"</code> by design</td>
+</tr>
+<tr>
+<td>Recording / visit summaries / Awadhi-Bhojpuri</td>
+<td><strong>Not built</strong> – roadmap</td>
+</tr>
+</tbody>
+</table>
+<h3 id="why-a-conversation-and-not-a-better-menu">1.4 Why a conversation
+and not a better menu</h3>
+<p>Five decisions, each one taken because the obvious alternative fails
+our users.</p>
+<ol type="1">
+<li><strong>Nothing saves without a spoken readback.</strong> “BP ki
+goli. Subah ek, raat ko ek. Tees goli. Sahi hai?” A wrong stock number
+is harmless; a wrong <em>medicine</em> number is not. Confirmation is a
+hard gate, not a toast.</li>
+<li><strong>Every action is undoable, in words.</strong> “BP ki goli
+hata di.” Blind users cannot see that a card disappeared; they need to
+hear what changed. Ten actions deep.</li>
+<li><strong>Numbers are spoken, not shown.</strong>
+<code>stock: 30</code> is read as “tees goli”, with the digits appended
+above 100 (“ek sau bees, yaani 120”). A digit string read by a TTS
+engine is noise.</li>
+<li><strong>Low confidence is admitted out loud.</strong> Under 0.7
+confidence the reply starts with “Maine suna: …” and asks again. Two
+unknowns in a row switches from free speech to guided
+one-question-at-a-time. The app never pretends to understand.</li>
+<li><strong>The reply language follows the user, not the app.</strong>
+Say it in Hindi, it answers in Hindi; say the next one in English, it
+switches and <em>stays</em> switched. Stored values are never translated
+– a medicine saved as “BP ki goli” stays that, because that is what the
+user said.</li>
+</ol>
+<p><strong>What this costs us, stated plainly.</strong> A rule parser
+covers the phrases we have seen and nothing else; a general assistant
+covers everything and can invent an appointment. For health data with a
+blind user who cannot verify the screen, we choose the narrower,
+auditable system, and put the wide one behind a confirmation step.</p>
+<hr />
+<h2 id="who-it-is-for">2. Who it is for</h2>
+<h3 id="the-user-we-are-building-for">2.1 The user we are building
+for</h3>
+<p><strong>Primary: Ramesh, 64, Tier-2 town, low vision, two chronic
+conditions.</strong> He takes a BP tablet morning and night, and a
+diabetes tablet in the morning. He lives with his son’s family; the
+phone is his, a Rs9,000 Android. He reads Hindi fluently and English at
+about the level of “Settings”. He has missed a clinic visit because the
+slip was lost. He does not want a health app. He wants to stop
+forgetting. This is the demo persona seeded by the “Demo data bharo”
+button: Dr. Sharma 35 days ago, 30 BP tablets, 20 diabetes tablets.</p>
+<p><strong>Secondary: the caregiver who is currently doing this
+job.</strong> A son, a daughter, a daughter-in-law, a neighbour. They
+are not the user, but they are the <strong>installer</strong> – and in
+the pilot they are the single most important person, because they are
+the one who will set up the phone.</p>
+<p><strong>Tertiary: the clinic front desk.</strong> One person, a
+register, a phone that rings all morning. They are not our customer, but
+they are our distribution channel (4) and they benefit directly: fewer
+repeat calls asking “doctor kab baithe hain”.</p>
+<h3 id="how-many-of-them-there-could-be">2.2 How many of them there
+could be</h3>
+<p>All figures are India, adults, and deliberately overlapping – a
+person can be in more than one row.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Segment</th>
+<th>Estimate</th>
+<th>Source / basis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>India population</td>
+<td>~1.45 billion</td>
+<td>UN World Population Prospects, 2024 revision</td>
+</tr>
+<tr>
+<td>Adults 45 and over</td>
+<td>~500 million</td>
+<td>~35% of population, UN age structure</td>
+</tr>
+<tr>
+<td>Adults 60 and over</td>
+<td>~149 million (2022)</td>
+<td></td>
+</tr>
+<tr>
+<td>ightarrow ~190 million by 2030</td>
+<td>UNFPA <em>India Ageing Report</em>, 2023</td>
+<td></td>
+</tr>
+<tr>
+<td>Blind + low vision (registered)</td>
+<td>~5.0 million</td>
+<td>Census of India 2011, disability tables</td>
+</tr>
+<tr>
+<td>Any significant vision loss (incl. uncorrected refractive error,
+cataract)</td>
+<td>~50 million+</td>
+<td>Vision-loss prevalence studies; treat as an upper bound</td>
+</tr>
+<tr>
+<td>Locomotor disability</td>
+<td>~5.4 million</td>
+<td>Census of India 2011 (20% of 26.8 M with disability)</td>
+</tr>
+<tr>
+<td>Adults who cannot read English</td>
+<td>~90%</td>
+<td>Census 2011: ~10.6% report English</td>
+</tr>
+<tr>
+<td>Smartphone users</td>
+<td>~750 million</td>
+<td>2024–25 industry estimates</td>
+</tr>
+<tr>
+<td>Adults 45+ with a vision or mobility limitation <strong>and</strong>
+a smartphone in the household</td>
+<td><strong>~40–60 million</strong></td>
+<td>Stack-up of Census + industry estimates</td>
+</tr>
+</tbody>
+</table>
+<p>Serviceable market for the next two years – not “everyone in India”,
+but the people a clinic-embedded product can actually reach:</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Who</th>
+<th>Size</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TAM</td>
+<td>Adults 45+ in India with a vision/mobility limitation and a
+smartphone nearby</td>
+<td>40–60 M</td>
+</tr>
+<tr>
+<td>SAM</td>
+<td>Same, in the 12 states where we can run a clinic partnership with
+Hindi/Hinglish support</td>
+<td>8–12 M</td>
+</tr>
+<tr>
+<td>SOM (24 months)</td>
+<td>One district, 3–5 clinics, 5,000 activated users</td>
+<td>5,000</td>
+</tr>
+</tbody>
+</table>
+<p>Why the SOM is small on purpose. Our user does not find software. Our
+user is found – in a waiting room, by a person they already trust.
+Growth is bounded by clinic partnerships, not by downloads, and 5,000
+activated users in one district is a far better proof than 50,000
+installs nobody opens twice.</p>
+<h3 id="what-activated-means">2.3 What “activated” means</h3>
+<p>Not a download. A user is activated when, in their first week, they
+have saved one medicine by voice, heard the readback, and confirmed it –
+because that is the moment the app has replaced a paper slip. Everything
+in 4 is measured against that one event.</p>
+<hr />
+<h2 id="what-it-depends-on">3. What it depends on</h2>
+<p>The current build has <strong>zero API keys, zero paid services, and
+no backend</strong>. That is a deliberate constraint, and it is also the
+reason the app survives a bad conference Wi-Fi. Here is every
+dependency, what it costs, and what happens when it fails.</p>
+<h3 id="todays-dependency-list">3.1 Today’s dependency list</h3>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+</colgroup>
+<thead>
+<tr>
+<th>Dependency</th>
+<th>What it does</th>
+<th>Controlled by</th>
+<th>Cost today</th>
+<th>If it gets costly or stops working</th>
+<th>What we do instead</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Web Speech API – <code>SpeechRecognition</code></strong>
+(hi-IN / en-IN)</td>
+<td>Turns speech into text</td>
+<td>The browser vendor. Chrome and Edge have it; Android Chrome is the
+main target; Firefox does not; Safari support is partial and
+inconsistent</td>
+<td>Free to us</td>
+<td>Chrome <strong>streams audio to Google’s servers</strong>, so it
+needs internet and can change without notice. If Google restricts it, or
+a vendor drops it, voice input disappears overnight – and we cannot
+self-host it</td>
+<td>The text box and Send button are always on screen, never behind a
+toggle. <code>Voice.supported.recognition === false</code></td>
+</tr>
+<tr>
+<td>ightarrow the app says “Mic nahi chal raha. Neeche likh kar bataiye”
+and puts the cursor in the text box. Everything downstream is
+identical</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><strong>Web Speech API – <code>speechSynthesis</code></strong>
+(TTS)</td>
+<td>Speaks replies at rate 0.9</td>
+<td>The OS / browser voice list</td>
+<td>Free, on-device</td>
+<td>Hindi voice may be missing on a given device; we fall back to an
+Indian-English voice reading Hindi text (accented but intelligible). A
+few devices have no voices at all</td>
+<td>Every spoken line is <em>also</em> a text bubble with
+<code>aria-live</code>, so a screen reader can read it. Earcons (rising
+tone = listening, double chime = saved, low buzz = error) carry the
+state non-verbally. A watchdog timer resolves the speech promise even if
+<code>onend</code> never fires, so a hung synthesiser cannot freeze the
+app</td>
+</tr>
+<tr>
+<td><strong>Our rule parser</strong> (<code>app/js/parser.js</code>,
+~870 lines)</td>
+<td>Intent + slots, 6 intents, number words, day/time, language
+detection</td>
+<td>Us, in the repo</td>
+<td>Free, no network, no per-call cost</td>
+<td>Nothing external can break it. The risk is
+<strong>coverage</strong>: a phrase we have not seen returns
+<code>unknown</code></td>
+<td>Readback (“Maine suna: …”) at confidence &lt; 0.7; ask only the
+missing slot; after two unknowns, guided questions; <code>madad</code>
+lists what works. A committed 17-check corpus in
+<code>tests/parser-corpus.js</code> catches regressions</td>
+</tr>
+<tr>
+<td><strong>Optional LLM</strong> (designed, <strong>not
+built</strong>)</td>
+<td>Would handle only <code>unknown</code> / low-confidence input</td>
+<td>The provider</td>
+<td>Rs0 today – the parser literally returns
+<code>ai: "key not set"</code></td>
+<td>Per-token billing, latency spikes, outages, region blocks, and a key
+that must never ship in the browser</td>
+<td>Rules stay the default and the app is fully functional without it.
+If enabled: behind a small server proxy, strict JSON schema, a hard
+timeout, and the same readback + confirmation gate as the rules path.
+Anything the model returns is <em>shown as a draft</em>, never saved
+directly</td>
+</tr>
+<tr>
+<td><strong>WhatsApp</strong> (currently a <code>wa.me</code> deep
+link)</td>
+<td>Opens a pre-filled clinic message; the <strong>user</strong> presses
+send</td>
+<td>Meta</td>
+<td>Free – no Business API, no verification, no template approval</td>
+<td>Real sending needs the WhatsApp Business API: business verification,
+per-conversation fees, template approval, and a clinic willing to be
+onboarded. That is the most expensive dependency in the roadmap</td>
+<td>Today: mock clinic reply after 5 s, parsed with
+<code>parseClinicReply</code> and read back (“Mangalvaar shaam 5 baje,
+token 12. Calendar mein daal doon?”). If the popup is blocked, the flow
+continues anyway. The user can also just correct the reply by voice</td>
+</tr>
+<tr>
+<td><strong><code>localStorage</code></strong></td>
+<td>Medicines, appointments, visits, dose log, undo stack</td>
+<td>The browser</td>
+<td>Free</td>
+<td>Private mode or a full quota makes writes silently fail; clearing
+site data wipes the schedule</td>
+<td>In-memory fallback keeps the session alive; a corrupt or partial
+object degrades to empty lists instead of throwing; “Demo data bharo”
+re-seeds a usable state in one tap</td>
+</tr>
+<tr>
+<td><strong>nginx:alpine serving <code>./app</code></strong></td>
+<td>Hosting</td>
+<td>Us</td>
+<td>A few hundred rupees a month for a VPS; free on a static host</td>
+<td>Nothing in the logic depends on it beyond the first page load. No
+database, no session store, no server-side parser</td>
+<td>Any static host, or <code>docker compose up</code> on a laptop. This
+is why the demo cannot fail on stage</td>
+</tr>
+<tr>
+<td><strong>The clinic’s front desk</strong></td>
+<td>The other half of the booking loop</td>
+<td>A human</td>
+<td>Their time</td>
+<td>If nobody answers, “Agla appointment kab hai?” correctly says there
+is no appointment. We do not invent one</td>
+<td>Escalation is a phone call, which is what happens today anyway</td>
+</tr>
+</tbody>
+</table>
+<h3 id="what-we-deliberately-do-not-depend-on">3.2 What we deliberately
+do not depend on</h3>
+<p>No accounts. No keys in the browser. No build step, no bundler, no
+npm install. No CDN, no web fonts, no analytics, no tracking pixels. No
+service worker, no PWA install prompt. No real WhatsApp API. No cloud
+database.</p>
+<p>A judge can clone the repo and have a working app in under a minute,
+offline, with no signup. More importantly, so can a clinic technician in
+a district town.</p>
+<h3
+id="what-it-costs-to-run-at-scale-and-why-speech-recognition-is-the-whole-bill">3.3
+What it costs to run at scale – and why speech recognition is the whole
+bill</h3>
+<p>Our rule parser costs nothing per turn. The LLM, if we ever enable
+it, is rounding error. <strong>Cloud ASR is the only line item that can
+kill this product</strong>, which is exactly why the pilot runs on the
+browser’s built-in recogniser.</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Model</th>
+<th>Per-user cost, 3 min of speech/day (assumption)</th>
+<th>10,000 users / month</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Browser Web Speech API (today)</td>
+<td>Rs0</td>
+<td><strong>Rs0</strong></td>
+<td>Free, but vendor-controlled and needs internet on Chrome</td>
+</tr>
+<tr>
+<td>Sarvam / Bhashini / IndicWhisper (self-hosted or API)</td>
+<td>Rs0.30–Rs2 per audio minute</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>ightarrow <strong>Rs27–Rs180</strong></td>
+<td><strong>Rs2.7–18 lakh</strong></td>
+<td>Must be verified with real quotes; Bhashini’s public-good terms
+could change this</td>
+<td></td>
+</tr>
+<tr>
+<td>Optional LLM on 4% of turns (~260 tokens per call)</td>
+<td>Rs0.05–Rs0.60</td>
+<td><strong>Rs500–Rs6,000</strong></td>
+<td>Cheap. Latency and privacy matter more than price</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Verdict, and it is the important line in this
+section:</strong> do not pay for ASR until a clinic is paying for
+something. Ship on the free browser recogniser, measure how often it
+fails on our users’ actual audio, and only then decide whether Rs27 or
+Rs180 per user per month buys enough accuracy to justify a paid
+provider. If it never does, the text box is not a failure mode – it is
+the product.</p>
+<h3 id="the-degradation-ladder">3.4 The degradation ladder</h3>
+<p>What actually happens, in order, as things break. Each rung was
+tested or is enforced in code, not wished for.</p>
+<ol type="1">
+<li><strong>Everything works.</strong> Voice in, voice out, readback,
+confirmation, undo.</li>
+<li><strong>Microphone blocked or missing.</strong>
+<code>{error: "denied" | "unsupported"}</code> ightarrow spoken and
+written explanation, cursor moved into the text box. Full feature
+parity, no loss.</li>
+<li><strong>No Hindi TTS voice.</strong> Reply is spoken with an
+Indian-English voice, and is also a text bubble; earcons still mark
+listening and saved.</li>
+<li><strong>Internet drops.</strong> On Chrome the recogniser fails,
+which the app can only report as <em>silence</em> – it cannot honestly
+say “no internet”, and we do not pretend otherwise. Typing still parses,
+saves and reads back, because all of that is local.</li>
+<li><strong>Storage blocked.</strong> The session continues in memory;
+saves are announced. This is a known honesty gap – “Ho gaya” when the
+write was swallowed. <strong>Fix before scale:</strong> one line,
+“Storage band hai, data save nahi hoga.”</li>
+<li><strong>The LLM is down or has no key.</strong> Nothing
+user-visible. Rules are the default path, and
+<code>ai: "key not set"</code> is a valid state, not an error.</li>
+<li><strong>The clinic never replies.</strong> “Abhi koi appointment
+nahi hai.” No invented slot, no guessed token.</li>
+<li><strong>The whole thing is offline and unhosted.</strong>
+<code>docker compose up</code> still works, because there is no backend
+to be down.</li>
+</ol>
+<h3 id="health-data-consent-and-the-law">3.5 Health data, consent and
+the law</h3>
+<ul>
+<li>Data stays on the device. There is no upload, so there is no breach
+surface and no third-party processor to sign a DPA with – today.</li>
+<li>The moment we add a server-side LLM, cloud ASR, or caregiver sync,
+health data leaves the device. That requires explicit consent in the
+user’s language, a named retention period, encryption at rest, and a
+review against India’s <strong>DPDP Act, 2023</strong> – including
+children’s-data and consent-manager provisions, plus whatever the
+partner clinic’s own obligations are.</li>
+<li>The app <strong>never generates medical advice</strong>. It records,
+reads back, and confirms. A wrong dose is caught by the user, not by a
+model guessing.</li>
+<li>Roadmap items that are <em>not</em> built and must not be implied in
+a demo: real WhatsApp sending, call recording, visit summaries,
+accounts, caregiver access.</li>
+</ul>
+<hr />
+<h2 id="launch-plan">4. Launch plan</h2>
+<h3 id="the-one-sentence-strategy">4.1 The one-sentence strategy</h3>
+<p>We do not launch an app. We launch a habit inside a clinic waiting
+room, with a person handing over the phone.</p>
+<p>Our users do not browse app stores, do not read English release
+notes, and do not install things a stranger recommends. But they do sit
+in a clinic for 40 minutes, and they do trust the person at the front
+desk. That is the entire go-to-market.</p>
+<h3 id="phase-0-this-week-validation-5-users">4.2 Phase 0 – this week
+(validation, 5 users)</h3>
+<p>No code. Five people, three tasks, one observer.</p>
+<ul>
+<li>Recruit: 2 blind/low-vision adults (via a local NAB chapter), 1
+person with a motor impairment, 2 older adults with no diagnosis.</li>
+<li>Tasks: save a medicine by voice; book an appointment; ask what to
+take today.</li>
+<li>Measure: <strong>first-attempt task success</strong>, number of
+readback corrections, times the user reached for the text box, and
+whether they said “ho gaya” back.</li>
+<li>Kill/continue: if fewer than 3 of 5 complete the medicine task
+unaided, the conversation design changes before anything else is
+built.</li>
+</ul>
+<h3 id="phase-1-weeks-16-one-clinic-30-users">4.3 Phase 1 – weeks 1–6
+(one clinic, 30 users)</h3>
+<p>The only goal is a repeatable onboarding script.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Item</th>
+<th>Plan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Site</td>
+<td>One clinic in one district town. Private or trust-run; a single
+doctor who will give us 10 minutes of front-desk time</td>
+</tr>
+<tr>
+<td>Who onboards</td>
+<td>The front-desk person, not us. If they cannot do it in two minutes
+while a queue forms, the product is not ready</td>
+</tr>
+<tr>
+<td>Script</td>
+<td>“Dawai ka naam boliye”</td>
+</tr>
+</tbody>
+</table>
+<p>ightarrow save one medicine together ightarrow hand the phone back
+ightarrow the patient repeats it alone | | Materials | A printed card
+with three phrases in Hindi and a QR code; the “Demo data bharo” button,
+so the first screen is never empty | | Users | 30 patients, each with
+1–2 daily medicines | | Success | % save a medicine unaided on the first
+try; % return within 7 days and speak to it again; % of readbacks need a
+correction | | Cost | Rs0 media. Staff time is the cost |</p>
+<p>What we are explicitly not doing in Phase 1: no paid ads, no app
+store listing, no accounts, no backend, no LLM. One clinic, one script,
+one number.</p>
+<h3 id="phase-2-weeks-714-three-clinics-150-users">4.4 Phase 2 – weeks
+7–14 (three clinics, 150 users)</h3>
+<ul>
+<li><strong>Real WhatsApp Business API</strong> for the clinic reply,
+plus a reminder that actually arrives: SMS or a voice call, because a
+notification a blind user cannot see is not a reminder. This is the
+first paid dependency we accept.</li>
+<li><strong>Caregiver handoff:</strong> the son or daughter can see the
+schedule – with the patient’s consent, revocable by voice. This is also
+the first thing that requires a real privacy story, so it ships with
+3.5, not before.</li>
+<li><strong>A paid ASR evaluation</strong> on our own audio: Sarvam
+Saaras, Bhashini, AI4Bharat IndicWhisper. Measure word error rate for
+Hindi, Hinglish, Awadhi and Bhojpuri <strong>separately</strong> – a
+blended number hides the failure that matters.</li>
+<li><strong>Retention target:</strong> 40% of Phase 1 users still active
+at day 30.</li>
+</ul>
+<h3 id="phase-3-months-49-district-5000-users">4.5 Phase 3 – months 4–9
+(district, 5,000 users)</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Channel</th>
+<th>Why it works for this audience</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Clinic waiting rooms</strong> (primary)</td>
+<td>Captive, trusting, and the doctor already has their attention</td>
+<td>Staff time</td>
+</tr>
+<tr>
+<td><strong>ASHA / ANM workers</strong></td>
+<td>They already visit these homes monthly and carry a phone</td>
+<td>Per-visit incentive</td>
+</tr>
+<tr>
+<td><strong>Chemist counters</strong></td>
+<td>The pharmacist is asked “yeh goli kaise leni hai” every day</td>
+<td>A poster and a demo</td>
+</tr>
+<tr>
+<td><strong>Blind associations</strong> (NAB state chapters, local
+federations)</td>
+<td>A trusted peer group, not a marketing channel</td>
+<td>Free talks, demo days</td>
+</tr>
+<tr>
+<td><strong>Old-age homes and senior-citizen associations</strong></td>
+<td>Density: one visit, twenty users</td>
+<td>Free</td>
+</tr>
+<tr>
+<td><strong>Community radio + local newspapers</strong></td>
+<td>Reaches the 45+ non-internet audience in their language</td>
+<td>Rs5,000–Rs20,000 per spot</td>
+</tr>
+<tr>
+<td><strong>The caregiver’s WhatsApp family group</strong></td>
+<td>The installer is already there; one forward installs for a
+parent</td>
+<td>Rs0</td>
+</tr>
+</tbody>
+</table>
+<p>The growth loop we are betting on – four steps, no paid
+acquisition:</p>
+<ol type="1">
+<li>A patient uses it in the waiting room and hears “Ho gaya.”</li>
+<li>They tell the person who usually does this for them: “ab main khud
+kar leta hoon.”</li>
+<li>The clinic notices fewer repeat calls asking for timings and
+tokens.</li>
+<li>The doctor mentions it to the next patient, and to the doctor next
+door.</li>
+</ol>
+<p>Step 3 is the one that makes this a business rather than a charity:
+<strong>the clinic gains staff time</strong>. That is what we charge for
+later – a per-clinic subscription for the appointment and reminder side,
+free forever for the patient’s medicine list. Never charge the person
+who cannot see the screen.</p>
+<h3 id="what-we-will-measure-and-what-would-make-us-stop">4.6 What we
+will measure, and what would make us stop</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Target at 6 months</th>
+<th>Why this one</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tasks completed unaided on first attempt</td>
+<td>%</td>
+<td>The only honest definition of “works”</td>
+</tr>
+<tr>
+<td>Users active at day 30</td>
+<td>%</td>
+<td>Habit, not novelty</td>
+</tr>
+<tr>
+<td>Readbacks requiring a correction</td>
+<td>%</td>
+<td>Parser quality, measured on real users</td>
+</tr>
+<tr>
+<td>Voice failures that end the session</td>
+<td>%</td>
+<td>Whether the mic is a real channel or decoration</td>
+</tr>
+<tr>
+<td>Clinics that renew after the free pilot</td>
+<td> of 3</td>
+<td>Whether anyone pays</td>
+</tr>
+</tbody>
+</table>
+<p>Kill criteria. If, after 150 users, fewer than half save a second
+medicine in week two – the conversation is wrong, and no amount of model
+quality fixes it. If ASR failure ends more than a quarter of sessions
+even after a paid provider – the product is a text app for caregivers,
+and we should build that instead of pretending otherwise. If clinics
+will not pay and patients will not return, there is no business here,
+only a good demo.</p>
+<h3 id="risks-we-are-carrying-into-the-pitch">4.7 Risks we are carrying
+into the pitch</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Browser ASR is bad on Awadhi/Bhojpuri-accented Hindi</td>
+<td>Measure WER per dialect before spending; the text box is the bridge
+until it improves</td>
+</tr>
+<tr>
+<td>Users are afraid of the microphone (“yeh sun raha hai”)</td>
+<td>Earcons and an explicit listening state; nothing records to disk;
+say this out loud in the demo</td>
+</tr>
+<tr>
+<td>The phone belongs to the son, not the patient</td>
+<td>Onboarding is designed for the caregiver as installer; no account
+needed to start</td>
+</tr>
+<tr>
+<td>Clinic staff have no time</td>
+<td>The two-minute script is the product requirement. If it does not fit
+the queue, it does not ship</td>
+</tr>
+<tr>
+<td>Someone acts on a misheard dose</td>
+<td>Readback + “Sahi hai?” + undo + no medical advice generated,
+ever</td>
+</tr>
+<tr>
+<td>Health data leaves the device when we add a backend</td>
+<td>Consent in the user’s language, retention limits, DPDP review, and
+no third-party processor without a DPA</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="appendix-a-what-is-in-the-repo">Appendix A – What is in the
+repo</h2>
+<pre><code>docker-compose.yml   nginx:alpine serving ./app on port 3000 -- no keys, no .env
+app/index.html       one screen: Bolo button, status, text box, three tabs
+app/style.css        teal and soft yellow, 176–272px button, reduced-motion safe
+app/js/voice.js      speech in/out, earcons, silence + restart handling (248 lines)
+app/js/parser.js     intents, slots, number words, clinic reply (868 lines)
+app/js/flows.js      state machine, readbacks, undo, booking (681 lines)
+app/js/store.js      localStorage + undo log + demo data (162 lines)
+app/js/ui.js         DOM only, no business logic (148 lines)
+tests/parser-corpus.js   17 checks, `node tests/parser-corpus.js`, no build
+RESILIENCE.md        every fallback and failure path, module by module</code></pre>
+<p>2,674 lines of our own code. No framework, no build step, no
+dependencies.</p>
+<h2 id="appendix-b-the-90-second-demo">Appendix B – The 90-second
+demo</h2>
+<ol type="1">
+<li>Open http://localhost:3000. It greets you out loud, in Hindi.</li>
+<li>Press <strong>Bolo</strong>, say <em>“BP ki goli, subah ek, raat ko
+ek, tees goli.”</em> It reads the whole thing back and asks “Sahi hai?”
+– <strong>it has not saved yet.</strong></li>
+<li>Say <em>“haan.”</em> Double chime. “Ho gaya.”</li>
+<li>Say <em>“undo.”</em> “BP ki goli hata di.” Do it again and re-save,
+so the judges see that undo is real and not a toast.</li>
+<li><strong>Cover the microphone / deny permission.</strong> The app
+says “Mic nahi chal raha, neeche likh kar bataiye” and the same three
+steps work from the text box. This is the point of the whole
+design.</li>
+<li>Type <em>“Dr. Sharma ki appointment.”</em> It mentions the last
+visit, drafts the WhatsApp message, asks before sending, shows the
+clinic reply 5 s later, and asks before adding it to the calendar.</li>
+</ol>
+<hr />
+<p>Pitch for a prototype. Every number marked “assumption” needs a
+source before this goes to a real audience. Replace
+<code>&lt;you&gt;</code> with the repo owner and re-check the market
+figures in 2.2 – those are the ones a judge will question.</p>

@@ -2,51 +2,129 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#00695c">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f766e" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b1418" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="Bolo, Ho Gaya - a voice-first medicine and clinic visit organizer.">
   <title>Bolo, Ho Gaya</title>
+  <!-- Inline icon: no network request, works offline. -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f766e'/%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round'%3E%3Crect x='13' y='7' width='6' height='11' rx='3' fill='%23ffffff' stroke='none'/%3E%3Cpath d='M9.5 15a6.5 6.5 0 0 0 13 0M16 21.5V25M12.5 25h7'/%3E%3C/g%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="site-header">
-    <h1>Bolo, Ho Gaya</h1>
-    <p class="tagline">Say it. Hear it confirmed. Ho gaya.</p>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="app-header">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" focusable="false">
+          <rect x="9" y="3" width="6" height="11" rx="3"></rect>
+          <path d="M5.5 11a6.5 6.5 0 0 0 13 0"></path>
+          <path d="M12 17.5V21"></path>
+          <path d="M8.5 21h7"></path>
+        </svg>
+      </span>
+      <span class="brand-text">
+        <h1 class="brand-name">Bolo, Ho Gaya</h1>
+        <p class="brand-tagline">Boliye, main yaad rakhunga</p>
+      </span>
+    </div>
   </header>
 
-  <main>
+  <main id="main" class="app-main">
     <section class="voice-panel" aria-labelledby="voice-heading">
       <h2 id="voice-heading" class="visually-hidden">Voice control</h2>
-      <button id="bolo-button" class="bolo-button" type="button" aria-label="Start listening">
-        Bolo
+      <button id="bolo" class="bolo-button" type="button" data-state="idle"
+              aria-label="Bolo, sunna shuru karo">
+        <span class="bolo-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" focusable="false">
+            <rect x="9" y="3" width="6" height="11" rx="3"></rect>
+            <path d="M5.5 11a6.5 6.5 0 0 0 13 0"></path>
+            <path d="M12 17.5V21"></path>
+            <path d="M8.5 21h7"></path>
+          </svg>
+        </span>
+        <span class="bolo-label">Bolo</span>
       </button>
-      <p id="status" class="status" role="status" aria-live="polite" aria-atomic="true">Ready</p>
+      <p id="status" class="status" role="status" aria-live="polite" aria-atomic="true">
+        Bolo, main sun raha hoon
+      </p>
     </section>
 
-    <section class="text-panel" aria-labelledby="text-heading">
-      <h2 id="text-heading">Type instead</h2>
-      <div class="text-row">
-        <label class="visually-hidden" for="text-input">Type what you want to say</label>
-        <input id="text-input" name="text" type="text" autocomplete="off"
-               placeholder="e.g. BP ki goli, subah ek" aria-describedby="text-hint">
-        <button id="send-button" class="send-button" type="button">Send</button>
+    <section id="tab-home" class="panel panel-home" role="tabpanel" aria-labelledby="tabBtn-home">
+      <div class="panel-head">
+        <h2 class="panel-title">Baat-cheet</h2>
+        <p class="panel-note">Aap boliye ya likhiye — jawab yahan milega.</p>
       </div>
-      <p id="text-hint" class="hint">Use this if the microphone is blocked or unsupported.</p>
+
+      <div id="chat" class="chat" aria-live="polite" aria-label="Conversation"></div>
+
+      <div class="composer">
+        <label class="visually-hidden" for="textInput">Type what you want to say</label>
+        <input id="textInput" name="text" type="text" autocomplete="off"
+               placeholder="Jaise: BP ki goli, subah ek" enterkeyhint="send">
+        <button id="sendBtn" class="send-button" type="button" aria-label="Send typed text">Send</button>
+      </div>
+      <p class="hint">Mic band ho to yahan likh kar bhejiye.</p>
     </section>
 
-    <section class="reply-panel" aria-labelledby="reply-heading">
-      <h2 id="reply-heading">Last reply</h2>
-      <p id="last-reply" class="last-reply" aria-live="polite" aria-atomic="true">Nothing yet.</p>
+    <section id="tab-medicines" class="panel" role="tabpanel" aria-labelledby="tabBtn-medicines" hidden>
+      <div class="panel-head">
+        <h2 class="panel-title">Medicines</h2>
+        <p class="panel-note">Aapki saved dawai aur bacha hua stock.</p>
+      </div>
+      <div id="medicineList" class="list" aria-label="Dawai list"></div>
     </section>
+
+    <section id="tab-clinic" class="panel" role="tabpanel" aria-labelledby="tabBtn-clinic" hidden>
+      <div class="panel-head">
+        <h2 class="panel-title">Clinic</h2>
+        <p class="panel-note">Aapki appointments aur clinic ka jawab.</p>
+      </div>
+      <div id="appointmentList" class="list" aria-label="Appointment list"></div>
+      <button id="demoBtn" class="demo-button" type="button">Demo data bharo</button>
+    </section>
+
+    <footer class="app-footer">
+      <p>Offline prototype. Bina account, bina internet ke kaam karta hai.</p>
+    </footer>
   </main>
 
-  <footer class="site-footer">
-    <p>Prototype for voice-first health organizing. No account needed.</p>
-  </footer>
+  <nav class="tabbar" aria-label="Sections">
+    <div class="tabbar-inner" role="tablist">
+      <button class="tab" type="button" role="tab" id="tabBtn-home" data-tab="home"
+              aria-controls="tab-home" aria-selected="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M3 10.5 12 3l9 7.5"></path>
+          <path d="M5.5 9.5V20h13V9.5"></path>
+          <path d="M9.5 20v-6h5v6"></path>
+        </svg>
+        <span>Home</span>
+      </button>
+      <button class="tab" type="button" role="tab" id="tabBtn-medicines" data-tab="medicines"
+              aria-controls="tab-medicines" aria-selected="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <rect x="2.6" y="8.5" width="18.8" height="7" rx="3.5" transform="rotate(-45 12 12)"></rect>
+          <path d="M9.2 9.2l5.6 5.6"></path>
+        </svg>
+        <span>Medicines</span>
+      </button>
+      <button class="tab" type="button" role="tab" id="tabBtn-clinic" data-tab="clinic"
+              aria-controls="tab-clinic" aria-selected="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <rect x="3.5" y="5" width="17" height="15.5" rx="3"></rect>
+          <path d="M8 3v4M16 3v4M3.5 10h17"></path>
+          <path d="M8 14h3"></path>
+        </svg>
+        <span>Clinic</span>
+      </button>
+    </div>
+  </nav>
 
-  <script src="js/voice.js" defer></script>
-  <script src="js/parser.js" defer></script>
-  <script src="js/flows.js" defer></script>
   <script src="js/store.js" defer></script>
+  <script src="js/parser.js" defer></script>
+  <script src="js/voice.js" defer></script>
   <script src="js/ui.js" defer></script>
+  <script src="js/flows.js" defer></script>
 </body>
 </html>
